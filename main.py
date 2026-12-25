@@ -21,7 +21,45 @@ def show_rows(rows):
 
 def main():
     """Vòng lặp menu: đọc lựa chọn 1-5; lỗi dữ liệu in "Lỗi: <thông báo>"."""
-    raise NotImplementedError
+    store_a, store_b = make_sources()
+    while True:
+        show_menu()
+        choice = input("Chọn chức năng (1-5): ").strip()
+        match choice:
+            case "1":
+                print("Kho A (Quận 1):")
+                show_rows(store_a)
+                print("Kho B (Thủ Đức):")
+                show_rows(store_b)
+            case "2":
+                store_name = input("Kho (A/B): ").strip().upper()
+                if store_name not in ("A", "B"):
+                    print("Lỗi: Kho phải là A hoặc B")
+                    continue
+                code = input("Mã đơn: ")
+                time_text = input("Giờ giao (HH:MM): ")
+                target, other = (store_a, store_b) if store_name == "A" else (store_b, store_a)
+                try:
+                    added_code = add_order(target, other, code, time_text)
+                    print(f"Đã thêm {added_code} vào kho {store_name}")
+                except ValueError as error:
+                    print(f"Lỗi: {error}")
+            case "3":
+                merged, comparisons = merge_orders(store_a, store_b)
+                show_rows(merged)
+                print(f"Tổng {len(merged)} đơn, {comparisons} phép so sánh")
+            case "4":
+                k_text = input("Số đơn cần xem: ")
+                try:
+                    rows = earliest(store_a, store_b, k_text)
+                    show_rows(rows)
+                except ValueError as error:
+                    print(f"Lỗi: {error}")
+            case "5":
+                print(f"Đang có {len(store_a) + len(store_b)} đơn. Tạm biệt!")
+                break
+            case _:
+                print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.")
 
 
 if __name__ == "__main__":

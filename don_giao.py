@@ -19,7 +19,11 @@ def check_time(text):
 
 def check_code(code):
     """Mã đơn dạng LC và 4 chữ số (không phân biệt hoa thường); trả mã viết hoa."""
-    raise NotImplementedError
+    cleaned_code = code.strip().upper()
+    if not (len(cleaned_code) == 6 and cleaned_code[:2] == "LC"
+            and cleaned_code[2:].isascii() and cleaned_code[2:].isdigit()):
+        raise ValueError("Mã đơn phải có dạng LC và 4 chữ số")
+    return cleaned_code
 
 
 def add_order(store, other, code, time_text):
@@ -27,7 +31,18 @@ def add_order(store, other, code, time_text):
 
     Kho phải luôn đã xếp theo giờ: giờ mới không được sớm hơn đơn cuối của kho.
     """
-    raise NotImplementedError
+    order_code = check_code(code)
+    for _, existing_code in store:
+        if existing_code == order_code:
+            raise ValueError(f"Mã đơn đã có: {order_code}")
+    for _, existing_code in other:
+        if existing_code == order_code:
+            raise ValueError(f"Mã đơn đã có: {order_code}")
+    delivery_time = check_time(time_text)
+    if store and delivery_time < store[-1][0]:
+        raise ValueError(f"Giờ giao không được sớm hơn đơn cuối của kho ({store[-1][0]})")
+    store.append((delivery_time, order_code))
+    return order_code
 
 
 def merge_orders(store_a, store_b):
@@ -36,9 +51,33 @@ def merge_orders(store_a, store_b):
     Tự viết phép trộn bằng hai chỉ số, không dùng hàm sắp xếp có sẵn; không sửa hai kho.
     Mỗi lần so giờ của hai đơn tính 1 phép so sánh; phần nối đuôi không tính.
     """
-    raise NotImplementedError
+    result = []
+    i = 0
+    j = 0
+    comparisons = 0
+    len_a = len(store_a)
+    len_b = len(store_b)
+    while i < len_a and j < len_b:
+        comparisons += 1
+        if store_a[i][0] <= store_b[j][0]:
+            result.append(store_a[i])
+            i += 1
+        else:
+            result.append(store_b[j])
+            j += 1
+    result.extend(store_a[i:])
+    result.extend(store_b[j:])
+    return result, comparisons
 
 
 def earliest(store_a, store_b, k_text):
     """k đơn giao sớm nhất của lịch chung (k từ 1 đến tổng số đơn)."""
-    raise NotImplementedError
+    total = len(store_a) + len(store_b)
+    cleaned_k = k_text.strip()
+    if not (cleaned_k.isascii() and cleaned_k.isdigit()):
+        raise ValueError(f"Số đơn phải từ 1 đến {total}")
+    k = int(cleaned_k)
+    if not (1 <= k <= total):
+        raise ValueError(f"Số đơn phải từ 1 đến {total}")
+    merged, _ = merge_orders(store_a, store_b)
+    return merged[:k]
